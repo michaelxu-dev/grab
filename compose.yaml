@@ -1,0 +1,13 @@
+services:
+  grab:
+    image: ghcr.io/michaelxu-dev/grab:latest
+    # To build from this checkout instead: docker compose up -d --build
+    build: .
+    restart: unless-stopped
+    # Bound to this machine only. Put Cloudflare Tunnel (with Access) or another
+    # authenticating proxy in front before exposing it; there is no login built in.
+    ports:
+      - "127.0.0.1:3002:3002"
+    environment:
+      MAX_CONCURRENT: "2"
+      YTDLP_UPDATE_ON_START: "1"

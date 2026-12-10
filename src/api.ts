@@ -1,0 +1,27 @@
+import type { ApiError, Format, Job, VideoInfo } from '../shared/types.ts'
+
+const request = async <T,>(path: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(path, {
+    ...init,
+    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+  })
+  if (res.status === 204) return undefined as T
+  const data = (await res.json().catch(() => null)) as T | ApiError | null
+  if (!res.ok) {
+    const error = data && typeof data === 'object' && 'error' in data ? data.error : null
+    throw new Error(error ?? `Request failed (${res.status})`)
+  }
+  return data as T
+}
+
+export const fetchInfo = (url: string) =>
+  request<VideoInfo>(`/api/info?url=${encodeURIComponent(url)}`)
+
+export const createJob = (url: string, format: Format) =>
+  request<Job>('/api/jobs', { method: 'POST', body: JSON.stringify({ url, format }) })
+
+export const getJob = (id: string) => request<Job>(`/api/jobs/${id}`)
+
+export const deleteJob = (id: string) => request<void>(`/api/jobs/${id}`, { method: 'DELETE' })
+
+export const fileUrl = (id: string) => `/api/jobs/${id}/file`
