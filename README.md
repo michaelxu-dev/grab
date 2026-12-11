@@ -1,97 +1,208 @@
-# Grab — self-hosted video downloader
+# Grab
 
-Paste a YouTube / TikTok / Instagram / X link, pick a format, save the file.
-React 19 + Vite on the front, Express 5 on the back, [yt-dlp](https://github.com/yt-dlp/yt-dlp) doing the work.
+**A self-hosted video downloader you can use from your phone.** Paste a YouTube, TikTok,
+Instagram or X link, pick a format, and save the file — straight into iPhone Photos.
+
+[![CI](https://github.com/michaelxu-dev/grab/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelxu-dev/grab/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![docker image](https://img.shields.io/badge/ghcr.io-michaelxu--dev%2Fgrab-2496ED?logo=docker&logoColor=white)](https://github.com/michaelxu-dev/grab/pkgs/container/grab)
+[![platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-lightgrey.svg)](#run-with-docker-recommended)
+[![node](https://img.shields.io/badge/node-22%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![powered by yt-dlp](https://img.shields.io/badge/powered%20by-yt--dlp-red.svg)](https://github.com/yt-dlp/yt-dlp)
+
+**Live demo: [grab.whaleproduction.com](https://grab.whaleproduction.com/)**
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Grab on a phone: a pasted YouTube link, the format chips Best, 1080p, 720p and MP3, a preview with thumbnail and title, and the Download button" width="430">
+</p>
+
+## Why this exists
+
+Downloading a video on a phone usually means an ad-filled website, a sketchy app, or
+both. Grab is one small page you run yourself: no ads, no accounts, no tracking. It was
+built for a family — kids saving clips on their iPhones — and is open source so anyone
+can run their own copy.
+
+It is a thin, careful wrapper around [yt-dlp](https://github.com/yt-dlp/yt-dlp), which
+supports [thousands of sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+The interesting work is in the details:
+
+- **Saves to iPhone Photos.** Photos only accepts H.264/HEVC video with AAC audio, but
+  YouTube's best streams are AV1/VP9 with Opus. The `1080p` and `720p` options pick
+  H.264 + AAC streams so the file saves in one tap. `Best` keeps the highest quality
+  (up to 4K/8K) for computers.
+- **Built for phones.** Mobile-first layout, a Paste button, a preview before you
+  commit, live progress, and a download list that survives iOS reloading the tab.
+- **Safe to expose.** No shell, strict URL checks, and yt-dlp's generic extractor is
+  disabled so the server can't be used to fetch arbitrary URLs or probe your network.
+  See [Security](#security).
+- **Runs at home on purpose.** YouTube blocks most datacenter IPs. A home connection
+  downloads normally, and Cloudflare Tunnel publishes it without opening a port.
+
+## Features
+
+| | |
+| --- | --- |
+| Formats | Best (any codec, up to 4K/8K), 1080p and 720p (iPhone-compatible MP4), MP3 audio |
+| Sites | YouTube, TikTok, Instagram, X/Twitter, Facebook, Reddit, Vimeo, Bilibili and [more](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) |
+| Preview | Title, thumbnail, channel and duration before you download |
+| Queue | Up to 2 downloads at a time (configurable), the rest wait in line |
+| Cleanup | Files are deleted one hour after they finish; nothing is kept |
+| Image | Multi-arch Docker image with Node, yt-dlp and ffmpeg; yt-dlp self-updates on start |
+
+## How it works
 
 ```
-browser ──https──▶ Cloudflare (Access login) ──tunnel──▶ cloudflared ──▶ Express :3002 (127.0.0.1)
-                                                                           ├─ /api/*  → yt-dlp + ffmpeg
-                                                                           └─ /*      → dist/ (React)
+ phone / browser
+      │ https
+      ▼
+ Cloudflare ── Tunnel ──▶ cloudflared (home PC)
+                               │
+                               ▼  http://127.0.0.1:3002
+                    ┌──────────────────────────┐
+                    │ Express 5                │
+                    │  ├─ /api/*  → job queue ─┼──▶ yt-dlp + ffmpeg ──▶ temp dir (1 h)
+                    │  └─ /*      → React app  │
+                    └──────────────────────────┘
 ```
 
-The server runs on a home PC on purpose: YouTube blocks most datacenter IPs, while a home
-connection downloads normally. Cloudflare only carries the traffic and handles the login;
-nothing is hosted on Workers/Pages, which cannot run yt-dlp or ffmpeg.
+1. The React app looks up the link (`GET /api/info`) and shows a preview.
+2. **Download** creates a job (`POST /api/jobs`). The server queues it and spawns
+   yt-dlp in a per-job temp directory.
+3. The app polls `GET /api/jobs/:id` every second; the server parses yt-dlp's progress
+   output into a percentage.
+4. When the job is done, **Save to device** fetches `GET /api/jobs/:id/file`.
 
-## Requirements
+One Node process serves both the API and the built UI, so there is one port and no CORS.
 
-- Node 22+
-- yt-dlp on PATH (`python -m pip install -U yt-dlp`; update it often, site extractors break)
-- ffmpeg (found at `C:\ffmpeg\bin` automatically, or set `FFMPEG_LOCATION`)
+## Quick start
 
-## Develop
+### Run with Docker (recommended)
 
-```powershell
+The image bundles Node, yt-dlp and ffmpeg, and runs on amd64 and arm64 (PCs, Macs,
+Raspberry Pi, most NAS boxes).
+
+```sh
+docker run -d --name grab --restart unless-stopped \
+  -p 127.0.0.1:3002:3002 ghcr.io/michaelxu-dev/grab:latest
+```
+
+Open <http://127.0.0.1:3002>. Or, from a clone of this repo:
+
+```sh
+docker compose up -d            # add --build to build from source
+```
+
+yt-dlp is upgraded every time the container starts, because site extractors break
+often. Set `YTDLP_UPDATE_ON_START=0` to pin the bundled version.
+
+> Run it on a home machine or NAS if you want YouTube. Cloud and datacenter IPs are
+> often blocked with *"Sign in to confirm you're not a bot"*.
+
+### Run from source
+
+Requirements: Node 22+, [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) on
+`PATH` (`python -m pip install -U yt-dlp`), and [ffmpeg](https://ffmpeg.org/download.html).
+
+```sh
+git clone https://github.com/michaelxu-dev/grab && cd grab
+npm install
+npm run build        # builds the UI into dist/
+npm start            # UI + API on http://127.0.0.1:3002
+```
+
+## Configuration
+
+All settings are environment variables.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `3002` | Port to listen on. |
+| `HOST` | `127.0.0.1` | Keep it on loopback; the tunnel connects locally. The Docker image uses `0.0.0.0` inside the container. |
+| `MAX_CONCURRENT` | `2` | Parallel downloads; the rest wait in line. |
+| `WORK_DIR` | `<tmp>/video-downloader` | Temp folder for downloads. Wiped on start. |
+| `YTDLP_PATH` | `yt-dlp` | Path to the yt-dlp binary. |
+| `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | Folder containing ffmpeg. |
+| `YTDLP_UPDATE_ON_START` | `1` (Docker only) | Upgrade yt-dlp when the container starts. |
+
+## Put it online with Cloudflare Tunnel
+
+You need a domain on a (free) Cloudflare account. No router changes, no open ports.
+
+1. **Create a tunnel.** Cloudflare dashboard → Zero Trust → Networks → Tunnels →
+   *Create a tunnel* → *Cloudflared*. Install cloudflared
+   (`winget install --id Cloudflare.cloudflared` on Windows) and run the
+   `cloudflared service install <token>` command it shows in an admin terminal. It runs
+   as a service and starts on boot.
+2. **Add a public hostname.** In the tunnel, route `grab.<your-domain>` to
+   `HTTP` → `127.0.0.1:3002`.
+3. **Optional: add a login.** Zero Trust → Access → Applications → *Self-hosted*, for
+   `grab.<your-domain>`, with an *Allow* policy listing your family's email addresses.
+   Free for up to 50 users, no code changes.
+
+Without step 3, anyone with the URL can use your connection to download. That is fine
+for a demo; for a private copy, add the login.
+
+## Security
+
+- yt-dlp is started with an argument array, never through a shell, and the URL always
+  comes after `--`, so a link cannot inject options.
+- Only `http(s)` URLs are accepted, and yt-dlp's *generic* extractor is disabled: the
+  server only talks to sites yt-dlp explicitly supports, not to arbitrary hosts or your
+  LAN.
+- The server binds to `127.0.0.1` by default, and the container runs as a non-root user.
+- Request bodies are capped at 16 KB; the queue is bounded; finished files expire after
+  an hour.
+
+Found a security issue? Please open a private
+[security advisory](https://github.com/michaelxu-dev/grab/security/advisories/new)
+rather than a public issue.
+
+## Development
+
+```sh
 npm install
 npm run dev          # API on 127.0.0.1:3002, UI on http://localhost:5174 (proxies /api)
 npm run typecheck
 npm run lint
 ```
 
-## Run for real
-
-```powershell
-npm run build        # emits dist/
-npm start            # one server: UI + API on http://127.0.0.1:3002
-# or keep it running with pm2:
-pm2 start node_modules/tsx/dist/cli.mjs --name grab -- server/index.ts
-```
-
-| Env var | Default | |
-| --- | --- | --- |
-| `PORT` / `HOST` | `3002` / `127.0.0.1` | Keep loopback; the tunnel connects locally. |
-| `YTDLP_PATH` | `yt-dlp` | |
-| `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | |
-| `MAX_CONCURRENT` | `2` | Parallel downloads; the rest queue. |
-| `WORK_DIR` | `%TEMP%\video-downloader` | Wiped on start; files expire 1 h after finishing. |
-
-## Run with Docker (recommended for self-hosting)
-
-The image bundles Node, yt-dlp and ffmpeg, runs on amd64 and arm64 (PCs, Macs, Raspberry Pi,
-most NAS boxes), and upgrades yt-dlp on every start (set `YTDLP_UPDATE_ON_START=0` to pin
-the bundled version).
-
-```sh
-docker run -d --name grab --restart unless-stopped -p 127.0.0.1:3002:3002 ghcr.io/michaelxu-dev/grab:latest
-```
-
-Open http://127.0.0.1:3002. Or, from a clone of this repo, `docker compose up -d`
-(add `--build` to build from source).
-
-Run it on a home machine or NAS if you want YouTube: home IPs download normally,
-while cloud and datacenter IPs are often blocked with "Sign in to confirm you're not a bot".
-
-## Put it online with Cloudflare
-
-Needs a domain on your Cloudflare account.
-
-1. **Tunnel** — Cloudflare dashboard → Zero Trust → Networks → Tunnels → *Create a tunnel*
-   (Cloudflared). It shows a `cloudflared service install <token>` command: install cloudflared
-   (`winget install --id Cloudflare.cloudflared`) and run that command in an admin terminal.
-   It installs as a Windows service and survives reboots.
-2. **Public hostname** — in the tunnel, add `grab.<your-domain>` → `HTTP` → `127.0.0.1:3002`.
-3. **Login gate (do not skip)** — Zero Trust → Access → Applications → *Self-hosted*, hostname
-   `grab.<your-domain>`, policy *Allow* → *Emails* → the family's addresses. Login is a one-time
-   code by email. Free for up to 50 users.
-
-Without Access, anyone who finds the URL can use your home connection to download.
-
-## Safety notes
-
-- yt-dlp is spawned with an argument array (no shell), and the URL always follows `--`.
-- Only `http(s)` links are accepted, and yt-dlp's *generic* extractor is disabled, so the site
-  cannot be used to fetch arbitrary URLs or probe the home network.
-- Only download what you have the right to save.
-
-## Layout
+### Project layout
 
 ```
-shared/types.ts                  API contract used by both sides
-server/index.ts                  Express app, static hosting
-server/routes/downloads.ts       /api/info, /api/jobs
-server/services/ytdlp.ts         yt-dlp CLI wrapper (info, download, progress parsing)
-server/services/jobStore.ts      in-memory queue, per-job temp dir, expiry sweep
-src/features/downloader/         form, preview, job list, polling hook
+shared/types.ts                  API contract shared by client and server
+src/
+  App.tsx                        page shell
+  api.ts                         every call to the server goes through here
+  features/downloader/           form, preview, job cards, polling hook
+server/
+  index.ts                       Express app: middleware order, static hosting, listen
+  routes/downloads.ts            /api/info and /api/jobs endpoints
+  services/jobStore.ts           in-memory queue, per-job temp dir, expiry sweep
+  services/ytdlp.ts              yt-dlp wrapper: format selection, spawn, progress parsing
+Dockerfile, compose.yaml         container build and run
+.github/workflows/ci.yml         typecheck, lint, build, publish multi-arch image to GHCR
 ```
 
-New feature areas get their own `server/routes/<feature>.ts` router and `src/features/<feature>/` folder.
+New features get their own `server/routes/<feature>.ts` router and
+`src/features/<feature>/` folder.
+
+## Tech stack
+
+**Frontend:** React 19, TypeScript, Vite ·
+**Backend:** Node.js 22, Express 5, tsx ·
+**Downloader:** yt-dlp, ffmpeg ·
+**Ops:** Docker (multi-arch), GitHub Actions, GHCR, Cloudflare Tunnel
+
+## Disclaimer
+
+Grab is a tool for saving videos you have the right to download: your own uploads,
+Creative Commons content, or anything the platform and creator allow. Respect each
+site's terms of service and copyright law. The authors are not responsible for how it
+is used.
+
+## License
+
+[MIT](LICENSE) © 2026 Michael Xu
