@@ -11,3 +11,10 @@ services:
     environment:
       MAX_CONCURRENT: "2"
       YTDLP_UPDATE_ON_START: "1"
+    # The access log goes to stdout (`docker compose logs grab`). Cap it at 5 x 10 MB
+    # so it neither fills the disk nor keeps visitors' IPs forever.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

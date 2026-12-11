@@ -127,6 +127,20 @@ All settings are environment variables.
 | `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | Folder containing ffmpeg. |
 | `YTDLP_UPDATE_ON_START` | `1` (Docker only) | Upgrade yt-dlp when the container starts. |
 
+### Access log
+
+Each lookup, download and save is logged as one line to stdout; progress polls are not.
+Behind Cloudflare, the visitor's IP and country come from the `CF-Connecting-IP` and
+`CF-IPCountry` headers.
+
+```
+2026-12-11T22:09:59Z  203.0.113.7  CA  201  download 720p https://youtu.be/…  iPhone
+```
+
+Read it with `docker compose logs grab`. The compose file caps it at 5 × 10 MB. The
+log contains visitors' IP addresses, so if you run a public instance, say so in a
+privacy notice.
+
 ## Put it online with Cloudflare Tunnel
 
 You need a domain on a (free) Cloudflare account. No router changes, no open ports.

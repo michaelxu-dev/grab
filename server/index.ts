@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { accessLog } from './middleware/accessLog.ts'
 import { downloadsRouter } from './routes/downloads.ts'
 import { startSweeper, WORK_DIR } from './services/jobStore.ts'
 import { getVersion } from './services/ytdlp.ts'
@@ -13,6 +14,8 @@ const DIST = join(import.meta.dirname, '..', 'dist')
 const app = express()
 app.disable('x-powered-by')
 app.use(express.json({ limit: '16kb' }))
+// Before the routes, so it sees every API request; after json(), so it can read the body.
+app.use('/api', accessLog)
 
 app.get('/api/health', async (_req, res) => {
   const ytdlp = await getVersion()
