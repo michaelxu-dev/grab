@@ -23,11 +23,30 @@ const BASE_ARGS = [
 // Force UTF-8 so titles with emoji or CJK survive the trip through stdout on Windows.
 const ENV = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
 
-// 1080p/720p prefer H.264 + AAC so the file plays on every phone; "best" takes any codec.
+// iPhone Photos only accepts H.264/HEVC video with AAC audio; YouTube's top streams are
+// AV1/VP9 + Opus, which save to Files but are refused by Photos. Tried in order:
+//   1. separate H.264 video + AAC audio, merged (YouTube up to 1080p)
+//   2. a single file that is already H.264 (TikTok, Instagram, X…)
+//   3. anything at or under the height, then anything at all.
+// Plain `bv`, not `bv*`: `bv*` also matches pre-muxed files, and YouTube only offers
+// those at 360p, so a "1080p" request quietly came back as 360p.
+const iphoneSafe = (height: number) => [
+  '-f',
+  [
+    `bv[height<=${height}][vcodec^=avc1]+ba[acodec^=mp4a]`,
+    `b[height<=${height}][vcodec^=avc1]`,
+    `bv[height<=${height}]+ba`,
+    `b[height<=${height}]`,
+    'b',
+  ].join('/'),
+  '-S', 'vcodec:h264,res,acodec:m4a',
+  '--merge-output-format', 'mp4',
+]
+
 const FORMAT_ARGS: Record<Format, string[]> = {
   best: ['-f', 'bv*+ba/b', '--merge-output-format', 'mp4'],
-  '1080p': ['-f', 'bv*[height<=1080]+ba/b[height<=1080]', '-S', 'vcodec:h264,acodec:m4a', '--merge-output-format', 'mp4'],
-  '720p': ['-f', 'bv*[height<=720]+ba/b[height<=720]', '-S', 'vcodec:h264,acodec:m4a', '--merge-output-format', 'mp4'],
+  '1080p': iphoneSafe(1080),
+  '720p': iphoneSafe(720),
   mp3: ['-x', '--audio-format', 'mp3', '--audio-quality', '0'],
 }
 

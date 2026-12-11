@@ -7,6 +7,12 @@ interface Props {
   onSubmit: (url: string, format: Format) => Promise<void>
 }
 
+// 1080p and 720p are picked to save straight into iPhone Photos; these two are not.
+const FORMAT_HINTS: Partial<Record<Format, string>> = {
+  best: 'Highest quality, but iPhone Photos may refuse it. Pick 1080p to save on an iPhone.',
+  mp3: 'Audio saves to the Files app, not Photos.',
+}
+
 /** The last lookup's answer, tagged with the link it answers. */
 type Lookup = { href: string; info: VideoInfo } | { href: string; message: string }
 
@@ -107,6 +113,7 @@ export function DownloadForm({ onSubmit }: Props) {
           </label>
         ))}
       </fieldset>
+      {FORMAT_HINTS[format] && <p className="muted">{FORMAT_HINTS[format]}</p>}
 
       {preview.state === 'loading' && <p className="muted">Looking up the video…</p>}
       {preview.state === 'error' && <p className="error">{preview.message}</p>}
