@@ -1,4 +1,4 @@
-import type { ApiError, Format, Job, VideoInfo } from '../shared/types.ts'
+import type { ApiError, Format, Job, Stats, VideoInfo } from '../shared/types.ts'
 
 const request = async <T,>(path: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(path, {
@@ -23,5 +23,7 @@ export const createJob = (url: string, format: Format) =>
 export const getJob = (id: string) => request<Job>(`/api/jobs/${id}`)
 
 export const deleteJob = (id: string) => request<void>(`/api/jobs/${id}`, { method: 'DELETE' })
+
+export const fetchStats = () => request<Stats>('/api/stats')
 
 export const fileUrl = (id: string) => `/api/jobs/${id}/file`

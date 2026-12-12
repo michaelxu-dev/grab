@@ -45,6 +45,7 @@ h2 { font-size: 1rem; margin: 8px 0 10px; color: var(--muted); font-weight: 600;
 
 .muted { color: var(--muted); font-size: 0.9rem; }
 .small { font-size: 0.8rem; margin-top: 8px; }
+.counter { margin-top: 32px; text-align: center; }
 .error { color: var(--danger); font-size: 0.9rem; }
 .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

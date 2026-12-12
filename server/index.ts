@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { accessLog } from './middleware/accessLog.ts'
 import { downloadsRouter } from './routes/downloads.ts'
 import { startSweeper, WORK_DIR } from './services/jobStore.ts'
+import { DATA_DIR, initStats } from './services/stats.ts'
 import { getVersion } from './services/ytdlp.ts'
 
 // Loopback only: the outside world reaches this through Cloudflare Tunnel, never directly.
@@ -38,9 +39,11 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 })
 
 startSweeper()
+initStats()
 app.listen(PORT, HOST, async () => {
   const ytdlp = await getVersion()
   console.log(`API on http://${HOST}:${PORT}  (UI ${existsSync(DIST) ? 'from dist/' : 'via Vite dev server'})`)
   console.log(`yt-dlp ${ytdlp ?? 'NOT FOUND — install with: python -m pip install -U yt-dlp'}`)
   console.log(`work dir ${WORK_DIR}`)
+  console.log(`data dir ${DATA_DIR}`)
 })

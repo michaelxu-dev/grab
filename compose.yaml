@@ -8,6 +8,9 @@ services:
     # authenticating proxy in front before exposing it; there is no login built in.
     ports:
       - "127.0.0.1:3002:3002"
+    # Keeps the download counter across restarts, rebuilds and image updates.
+    volumes:
+      - grab-data:/app/data
     environment:
       MAX_CONCURRENT: "2"
       YTDLP_UPDATE_ON_START: "1"
@@ -18,3 +21,6 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+
+volumes:
+  grab-data:

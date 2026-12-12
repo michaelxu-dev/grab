@@ -5,3 +5,6 @@ dist
 *.cmd
 .vscode
 .idea
+
+# Download counter (server/services/stats.ts)
+data

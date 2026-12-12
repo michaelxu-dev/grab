@@ -2,9 +2,11 @@ import './App.css'
 import { DownloadForm } from './features/downloader/DownloadForm.tsx'
 import { JobCard } from './features/downloader/JobCard.tsx'
 import { useJobs } from './features/downloader/useJobs.ts'
+import { SavedCounter } from './features/stats/SavedCounter.tsx'
 
 export default function App() {
   const { jobs, add, remove } = useJobs()
+  const finished = jobs.filter((job) => job.status === 'done').length
 
   return (
     <main className="app">
@@ -26,6 +28,8 @@ export default function App() {
           <p className="muted small">Files are kept on the server for one hour.</p>
         </section>
       )}
+
+      <SavedCounter refreshKey={finished} />
     </main>
   )
 }

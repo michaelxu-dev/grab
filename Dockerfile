@@ -26,6 +26,7 @@ ENV PATH=/opt/yt-dlp/bin:$PATH \
     HOST=0.0.0.0 \
     PORT=3002 \
     WORK_DIR=/tmp/grab \
+    DATA_DIR=/app/data \
     YTDLP_UPDATE_ON_START=1
 
 WORKDIR /app
@@ -35,6 +36,9 @@ COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/server ./server
 COPY --from=build --chown=node:node /app/shared ./shared
 COPY --chown=node:node --chmod=755 docker-entrypoint.sh /usr/local/bin/
+# Lifetime counters. Owned by node so a fresh named volume mounted here is writable.
+RUN mkdir -p /app/data && chown node:node /app/data
+VOLUME /app/data
 
 USER node
 EXPOSE 3002

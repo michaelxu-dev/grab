@@ -1,6 +1,6 @@
 import { FORMAT_LABELS, type Job } from '../../../shared/types.ts'
 import { fileUrl } from '../../api.ts'
-import { formatBytes } from './format.ts'
+import { formatBytes } from '../../../shared/format.ts'
 
 const STATUS_TEXT: Record<Job['status'], string> = {
   queued: 'Waiting in line…',

@@ -50,6 +50,7 @@ The interesting work is in the details:
 | Preview | Title, thumbnail, channel and duration before you download |
 | Queue | Up to 2 downloads at a time (configurable), the rest wait in line |
 | Cleanup | Files are deleted one hour after they finish; nothing is kept |
+| Counter | "N videos downloaded" at the bottom of the page, in English or Chinese to match the browser |
 | Image | Multi-arch Docker image with Node, yt-dlp and ffmpeg; yt-dlp self-updates on start |
 
 ## How it works
@@ -86,7 +87,7 @@ Raspberry Pi, most NAS boxes).
 
 ```sh
 docker run -d --name grab --restart unless-stopped \
-  -p 127.0.0.1:3002:3002 ghcr.io/michaelxu-dev/grab:latest
+  -p 127.0.0.1:3002:3002 -v grab-data:/app/data ghcr.io/michaelxu-dev/grab:latest
 ```
 
 Open <http://127.0.0.1:3002>. Or, from a clone of this repo:
@@ -123,6 +124,7 @@ All settings are environment variables.
 | `HOST` | `127.0.0.1` | Keep it on loopback; the tunnel connects locally. The Docker image uses `0.0.0.0` inside the container. |
 | `MAX_CONCURRENT` | `2` | Parallel downloads; the rest wait in line. |
 | `WORK_DIR` | `<tmp>/video-downloader` | Temp folder for downloads. Wiped on start. |
+| `DATA_DIR` | `./data` (`/app/data` in Docker) | Holds `stats.json`, the download counter. Mount a volume here to keep it. |
 | `YTDLP_PATH` | `yt-dlp` | Path to the yt-dlp binary. |
 | `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | Folder containing ffmpeg. |
 | `YTDLP_UPDATE_ON_START` | `1` (Docker only) | Upgrade yt-dlp when the container starts. |

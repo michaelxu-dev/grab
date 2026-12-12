@@ -6,6 +6,7 @@ import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Format, Job } from '../../shared/types.ts'
+import { recordDownload } from './stats.ts'
 import { killTree, startDownload } from './ytdlp.ts'
 
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT ?? 2)
@@ -66,6 +67,9 @@ const run = (job: JobRecord) => {
         fileSize: file.size,
         filePath: join(job.dir, file.name),
       })
+      // The counter measures use of the service: the download is done whether or not
+      // the user ever taps Save. Failed and cancelled downloads never get here.
+      recordDownload(job.format)
     })
     .catch((err: unknown) => {
       if (!jobs.has(job.id)) return // cancelled

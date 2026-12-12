@@ -38,6 +38,14 @@ export interface VideoInfo {
   site: string
 }
 
+/** Lifetime counter shown at the bottom of the page. */
+export interface Stats {
+  /** Downloads that finished on the server; failed and cancelled ones are not counted. */
+  downloads: number
+  /** ISO date the counter started. */
+  since: string
+}
+
 export interface ApiError {
   error: string
 }

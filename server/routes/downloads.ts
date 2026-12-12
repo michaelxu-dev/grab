@@ -1,6 +1,7 @@
 import { Router } from 'express'
-import { isFormat, parseVideoUrl, type ApiError, type Job, type VideoInfo } from '../../shared/types.ts'
+import { isFormat, parseVideoUrl, type ApiError, type Job, type Stats, type VideoInfo } from '../../shared/types.ts'
 import { createJob, getJob, getJobFile, removeJob } from '../services/jobStore.ts'
+import { getStats } from '../services/stats.ts'
 import { getInfo } from '../services/ytdlp.ts'
 
 export const downloadsRouter = Router()
@@ -40,6 +41,11 @@ downloadsRouter.get<{ id: string }>('/jobs/:id/file', (req, res) => {
   const file = getJobFile(req.params.id)
   if (!file) return void res.status(404).json({ error: 'File not ready or expired.' })
   res.download(file.path, file.name)
+})
+
+// GET /api/stats → lifetime download counter for the page footer.
+downloadsRouter.get<object, Stats>('/stats', (_req, res) => {
+  res.json(getStats())
 })
 
 // Cancels a running download, or forgets a finished one and deletes its file.

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express'
+import { formatBytes } from '../../shared/format.ts'
 import { getJob } from '../services/jobStore.ts'
 
 // Behind Cloudflare Tunnel every request arrives from 127.0.0.1 (cloudflared), so the
@@ -36,7 +37,9 @@ const describe = (req: Request): string | null => {
   const file = /^\/jobs\/([^/]+)\/file$/.exec(req.path)
   if (req.method === 'GET' && file) {
     const job = getJob(file[1])
-    return `save ${job ? `${job.format} "${clip(job.title ?? job.url, 80)}"` : file[1]}`
+    if (!job) return `save ${file[1]}`
+    const size = job.fileSize === null ? '' : ` ${formatBytes(job.fileSize)}`
+    return `save ${job.format}${size} "${clip(job.title ?? job.url, 80)}"`
   }
   return null
 }
