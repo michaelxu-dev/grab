@@ -3,13 +3,6 @@
 export const FORMATS = ['best', '1080p', '720p', 'mp3'] as const
 export type Format = (typeof FORMATS)[number]
 
-export const FORMAT_LABELS: Record<Format, string> = {
-  best: 'Best',
-  '1080p': '1080p',
-  '720p': '720p',
-  mp3: 'MP3 audio',
-}
-
 export const isFormat = (value: unknown): value is Format =>
   typeof value === 'string' && (FORMATS as readonly string[]).includes(value)
 

@@ -56,7 +56,8 @@ export const toErrorMessage = (stderr: string): string => {
   const last = [...lines].reverse().find((l) => l.startsWith('ERROR:')) ?? lines.at(-1)
   if (!last) return 'Download failed.'
   const message = last.replace(/^ERROR:\s*/, '').replace(/^\[[^\]]+\]\s*[\w-]+:\s*/, '')
-  if (/Unsupported URL/i.test(message)) return 'This site is not supported.'
+  // The generic extractor is off, so an unknown site reports "No suitable extractor".
+  if (/Unsupported URL|No suitable extractor/i.test(message)) return 'This site is not supported.'
   return message.length > 300 ? `${message.slice(0, 300)}…` : message
 }
 

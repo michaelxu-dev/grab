@@ -1,16 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { FORMAT_LABELS, FORMATS, parseVideoUrl, type Format, type VideoInfo } from '../../../shared/types.ts'
+import { FORMATS, parseVideoUrl, type Format, type VideoInfo } from '../../../shared/types.ts'
 import { fetchInfo } from '../../api.ts'
+import { t } from '../../i18n.ts'
 import { VideoPreview } from './VideoPreview.tsx'
 
 interface Props {
   onSubmit: (url: string, format: Format) => Promise<void>
-}
-
-// 1080p and 720p are picked to save straight into iPhone Photos; these two are not.
-const FORMAT_HINTS: Partial<Record<Format, string>> = {
-  best: 'Highest quality, but iPhone Photos may refuse it. Pick 1080p to save on an iPhone.',
-  mp3: 'Audio saves to the Files app, not Photos.',
 }
 
 /** The last lookup's answer, tagged with the link it answers. */
@@ -59,20 +54,20 @@ export function DownloadForm({ onSubmit }: Props) {
     try {
       setUrl((await navigator.clipboard.readText()).trim())
     } catch {
-      setError('Clipboard access was blocked. Long-press the box and paste instead.')
+      setError(t.clipboardBlocked)
     }
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!href) return setError('Paste a full link that starts with https://')
+    if (!href) return setError(t.needFullLink)
     setSubmitting(true)
     setError(null)
     try {
       await onSubmit(href, format)
       setUrl('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.')
+      setError(err instanceof Error ? err.message : t.somethingWrong)
     } finally {
       setSubmitting(false)
     }
@@ -84,44 +79,44 @@ export function DownloadForm({ onSubmit }: Props) {
         <input
           type="url"
           inputMode="url"
-          placeholder="Paste a YouTube, TikTok, Instagram… link"
+          placeholder={t.linkPlaceholder}
           value={url}
           onChange={(e) => {
             setUrl(e.target.value)
             setError(null)
           }}
-          aria-label="Video link"
+          aria-label={t.linkLabel}
           autoFocus
         />
         {url ? (
           <button type="button" className="ghost" onClick={() => setUrl('')}>
-            Clear
+            {t.clear}
           </button>
         ) : (
           <button type="button" className="ghost" onClick={paste}>
-            Paste
+            {t.paste}
           </button>
         )}
       </div>
 
       <fieldset className="formats">
-        <legend>Format</legend>
+        <legend>{t.formatLegend}</legend>
         {FORMATS.map((f) => (
           <label key={f} className={f === format ? 'chip selected' : 'chip'}>
             <input type="radio" name="format" value={f} checked={f === format} onChange={() => setFormat(f)} />
-            {FORMAT_LABELS[f]}
+            {t.formats[f]}
           </label>
         ))}
       </fieldset>
-      {FORMAT_HINTS[format] && <p className="muted">{FORMAT_HINTS[format]}</p>}
+      {t.formatHints[format] && <p className="muted">{t.formatHints[format]}</p>}
 
-      {preview.state === 'loading' && <p className="muted">Looking up the video…</p>}
+      {preview.state === 'loading' && <p className="muted">{t.lookingUp}</p>}
       {preview.state === 'error' && <p className="error">{preview.message}</p>}
       {preview.state === 'ready' && <VideoPreview info={preview.info} />}
       {error && <p className="error">{error}</p>}
 
       <button type="submit" className="primary" disabled={!href || submitting}>
-        {submitting ? 'Starting…' : 'Download'}
+        {submitting ? t.starting : t.download}
       </button>
     </form>
   )

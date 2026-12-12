@@ -1,4 +1,5 @@
 import type { ApiError, Format, Job, Stats, VideoInfo } from '../shared/types.ts'
+import { t, translateError } from './i18n.ts'
 
 const request = async <T,>(path: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(path, {
@@ -9,7 +10,7 @@ const request = async <T,>(path: string, init?: RequestInit): Promise<T> => {
   const data = (await res.json().catch(() => null)) as T | ApiError | null
   if (!res.ok) {
     const error = data && typeof data === 'object' && 'error' in data ? data.error : null
-    throw new Error(error ?? `Request failed (${res.status})`)
+    throw new Error(error ? translateError(error) : t.requestFailed(res.status))
   }
   return data as T
 }
