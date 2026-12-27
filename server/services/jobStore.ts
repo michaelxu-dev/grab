@@ -14,7 +14,7 @@ const MAX_JOBS = 50
 const FILE_TTL_MS = 60 * 60 * 1000
 const SWEEP_EVERY_MS = 5 * 60 * 1000
 
-export const WORK_DIR = process.env.WORK_DIR ?? join(tmpdir(), 'video-downloader')
+export const WORK_DIR = process.env.WORK_DIR ?? join(tmpdir(), 'grab')
 
 interface JobRecord extends Job {
   dir: string

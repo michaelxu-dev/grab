@@ -123,7 +123,7 @@ All settings are environment variables.
 | `PORT` | `3002` | Port to listen on. |
 | `HOST` | `127.0.0.1` | Keep it on loopback; the tunnel connects locally. The Docker image uses `0.0.0.0` inside the container. |
 | `MAX_CONCURRENT` | `2` | Parallel downloads; the rest wait in line. |
-| `WORK_DIR` | `<tmp>/video-downloader` | Temp folder for downloads. Wiped on start. |
+| `WORK_DIR` | `<tmp>/grab` | Temp folder for downloads. Wiped on start. |
 | `DATA_DIR` | `./data` (`/app/data` in Docker) | Holds `stats.json`, the download counter. Mount a volume here to keep it. |
 | `YTDLP_PATH` | `yt-dlp` | Path to the yt-dlp binary. |
 | `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | Folder containing ffmpeg. |
