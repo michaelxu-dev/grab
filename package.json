@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "build": "tsc -b && vite build",
     "start": "tsx server/index.ts",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "admin:password": "tsx server/setAdminPassword.ts"
   },
   "dependencies": {
     "express": "^5.2.1",

@@ -16,6 +16,18 @@ const month = (iso: string) =>
 const en = {
   tagline: 'Paste a link, pick a format, save the video.',
 
+  admin: {
+    title: 'Access log',
+    password: 'Admin password',
+    logIn: 'Log in',
+    logOut: 'Log out',
+    empty: 'Nothing logged yet.',
+    columns: ['Time', 'Action', 'Details', 'Status', 'IP', 'Country', 'Device'],
+    kinds: { lookup: 'Lookup', download: 'Download', save: 'Save', admin: 'Admin login' } as Record<string, string>,
+    tiles: { downloads: 'Videos downloaded', visitors: 'Visitors', requests: 'Requests', failed: 'Failed' },
+    tilesNote: (n: number) => `Visitors, requests and failures cover the latest ${n} log lines. Refreshes every 5 seconds.`,
+  },
+
   linkPlaceholder: 'Paste a YouTube, TikTok, Instagram… link',
   linkLabel: 'Video link',
   paste: 'Paste',
@@ -57,6 +69,18 @@ const en = {
 const zh: typeof en = {
   tagline: '粘贴链接，选择格式，保存视频。',
 
+  admin: {
+    title: '访问日志',
+    password: '管理员密码',
+    logIn: '登录',
+    logOut: '退出',
+    empty: '还没有记录。',
+    columns: ['时间', '操作', '内容', '状态', 'IP', '国家', '设备'],
+    kinds: { lookup: '查询', download: '下载', save: '保存', admin: '管理员登录' },
+    tiles: { downloads: '已下载视频', visitors: '访客', requests: '请求', failed: '失败' },
+    tilesNote: (n) => `访客、请求和失败数统计最近 ${n} 条记录。每 5 秒自动刷新。`,
+  },
+
   linkPlaceholder: '粘贴 YouTube、TikTok、Instagram… 链接',
   linkLabel: '视频链接',
   paste: '粘贴',
@@ -90,6 +114,8 @@ const zh: typeof en = {
   downloadCount: (n, since) => `自 ${month(since)}起，已下载 ${number(n)} 个视频`,
 
   serverErrors: {
+    'Wrong password.': '密码不对。',
+    'Too many attempts. Try again in 15 minutes.': '尝试次数太多，请 15 分钟后再试。',
     'Paste a full http(s) link.': '请粘贴以 http(s) 开头的完整链接。',
     'Unknown format.': '不支持的格式。',
     'Too many downloads right now. Try again later.': '当前下载任务太多，请稍后再试。',

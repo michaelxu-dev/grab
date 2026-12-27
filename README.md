@@ -124,7 +124,7 @@ All settings are environment variables.
 | `HOST` | `127.0.0.1` | Keep it on loopback; the tunnel connects locally. The Docker image uses `0.0.0.0` inside the container. |
 | `MAX_CONCURRENT` | `2` | Parallel downloads; the rest wait in line. |
 | `WORK_DIR` | `<tmp>/grab` | Temp folder for downloads. Wiped on start. |
-| `DATA_DIR` | `./data` (`/app/data` in Docker) | Holds `stats.json`, the download counter. Mount a volume here to keep it. |
+| `DATA_DIR` | `./data` (`/app/data` in Docker) | Holds the download counter, access log and admin password hash. Mount a volume here to keep them. |
 | `YTDLP_PATH` | `yt-dlp` | Path to the yt-dlp binary. |
 | `FFMPEG_LOCATION` | `C:\ffmpeg\bin` if present | Folder containing ffmpeg. |
 | `YTDLP_UPDATE_ON_START` | `1` (Docker only) | Upgrade yt-dlp when the container starts. |
@@ -139,8 +139,15 @@ Behind Cloudflare, the visitor's IP and country come from the `CF-Connecting-IP`
 2026-12-11T22:09:59Z  203.0.113.7  CA  201  download 720p https://youtu.be/…  iPhone
 ```
 
-Read it with `docker compose logs grab`. The compose file caps it at 5 × 10 MB. The
-log contains visitors' IP addresses, so if you run a public instance, say so in a
+Read it with `docker compose logs grab`, or in the browser on `/admin`. The admin page
+stays locked until you choose a password (run it again to change it):
+
+```sh
+docker compose exec -it grab npm run -s admin:password
+```
+
+The compose file caps the container log at 5 × 10 MB; the copy in `DATA_DIR` that
+`/admin` reads is capped at about 4 MB. The log contains visitors' IP addresses, so if you run a public instance, say so in a
 privacy notice.
 
 ## Put it online with Cloudflare Tunnel

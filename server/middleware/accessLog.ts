@@ -1,11 +1,12 @@
 import type { NextFunction, Request, Response } from 'express'
 import { formatBytes } from '../../shared/format.ts'
+import { writeAccessLine } from '../services/accessLogFile.ts'
 import { getJob } from '../services/jobStore.ts'
 
 // Behind Cloudflare Tunnel every request arrives from 127.0.0.1 (cloudflared), so the
 // visitor's address and country come from headers Cloudflare adds. The server listens on
 // loopback only, so nothing but the tunnel can set them.
-const clientIp = (req: Request) => req.get('cf-connecting-ip') ?? req.socket.remoteAddress ?? '-'
+export const clientIp = (req: Request) => req.get('cf-connecting-ip') ?? req.socket.remoteAddress ?? '-'
 const country = (req: Request) => req.get('cf-ipcountry') ?? '--'
 
 const DEVICES: [RegExp, string][] = [
@@ -34,6 +35,7 @@ const describe = (req: Request): string | null => {
     const body = (req.body ?? {}) as { url?: unknown; format?: unknown }
     return `download ${clip(body.format, 10)} ${clip(body.url)}`
   }
+  if (req.method === 'POST' && req.path === '/admin/login') return 'admin login'
   const file = /^\/jobs\/([^/]+)\/file$/.exec(req.path)
   if (req.method === 'GET' && file) {
     const job = getJob(file[1])
@@ -46,15 +48,13 @@ const describe = (req: Request): string | null => {
 
 /**
  * One line per lookup, download and save, written when the response finishes so the
- * status code is known. Read it with `docker logs <container>`.
+ * status code is known. Read it on /admin or with `docker logs <container>`.
  */
 export function accessLog(req: Request, res: Response, next: NextFunction) {
   const action = describe(req)
   if (action) {
     res.on('finish', () => {
-      console.log(
-        [new Date().toISOString(), clientIp(req), country(req), res.statusCode, action, device(req)].join('  '),
-      )
+      writeAccessLine([new Date().toISOString(), clientIp(req), country(req), res.statusCode, action, device(req)])
     })
   }
   next()

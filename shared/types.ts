@@ -39,6 +39,16 @@ export interface Stats {
   since: string
 }
 
+/** One access log line, shown on /admin. */
+export interface AccessEntry {
+  time: string
+  ip: string
+  country: string
+  status: number
+  action: string
+  device: string
+}
+
 export interface ApiError {
   error: string
 }

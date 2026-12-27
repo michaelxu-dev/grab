@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { accessLog } from './middleware/accessLog.ts'
+import { adminRouter } from './routes/admin.ts'
 import { downloadsRouter } from './routes/downloads.ts'
 import { startSweeper, WORK_DIR } from './services/jobStore.ts'
 import { DATA_DIR, initStats } from './services/stats.ts'
@@ -23,6 +24,7 @@ app.get('/api/health', async (_req, res) => {
   res.status(ytdlp ? 200 : 503).json({ ok: ytdlp !== null, ytdlp })
 })
 
+app.use('/api/admin', adminRouter)
 app.use('/api', downloadsRouter)
 // New feature areas (e.g. creator tools) mount here as their own routers.
 
@@ -31,7 +33,10 @@ app.use('/api', (_req, res) => {
 })
 
 // After `npm run build`, serve the React app from the same origin as the API.
-if (existsSync(DIST)) app.use(express.static(DIST))
+if (existsSync(DIST)) {
+  app.use(express.static(DIST))
+  app.get('/admin', (_req, res) => res.sendFile(join(DIST, 'index.html')))
+}
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err)
